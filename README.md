@@ -1,0 +1,79 @@
+# Surface
+
+See what search engines and link previews see.
+
+Paste any public address and Surface fetches the raw HTML the way a crawler does, then checks the page title, meta description, Open Graph preview, heading structure, response time and security headers. It also shows a mock of the shared-link card and the search result, so you can see the problem instead of reading about it.
+
+**Live:** https://surface-checker.vercel.app
+
+![Surface checking spectra-ayg.com](docs/screenshot.png)
+
+## Features
+
+- 20+ checks in five groups: search, social preview, structure, performance and security headers
+- Score out of 100, with every check explained in plain language
+- Link-preview and search-result mocks built from the real tags
+- Redirect chain, heading outline and the response headers that matter
+- Warns when a page is an empty JavaScript shell that crawlers can't read
+- Shareable results: `/?url=example.com` runs the check on load
+- Recent checks saved in the browser
+- Loading skeleton, clear error messages and a retry button
+
+## How it works
+
+```
+Browser (React)  ──GET /api/inspect?url=…──▶  Vercel Function (Node)
+                                              ├─ normalise and validate the URL
+                                              ├─ DNS lookup, block private/local IPs
+                                              ├─ fetch with an 8 s timeout, follow up to 5 redirects by hand
+                                              ├─ read at most 3 MB of HTML
+                                              └─ parse with node-html-parser and score
+```
+
+The API follows redirects manually so every hop gets the same private-address check. That stops the tool from being used to reach `localhost` or internal networks (SSRF).
+
+## Tech stack
+
+- React 19 + TypeScript, built with Vite
+- Vercel Functions (Node.js) for the API
+- node-html-parser for HTML parsing
+- No database, no paid APIs, no API keys
+
+## Run it locally
+
+```bash
+git clone https://github.com/odxdx/surface.git
+cd surface
+npm install
+npm run dev
+```
+
+Open http://localhost:5173. In development a small Vite plugin serves `/api/inspect` from the same handler Vercel runs in production, so no extra tooling is needed.
+
+```bash
+npm run build   # type-check and build to dist/
+```
+
+## Environment variables
+
+None. The project needs no secrets.
+
+## Project structure
+
+```
+api/
+  inspect.ts         HTTP handler (GET /api/inspect)
+  _lib/inspect.ts    fetching, SSRF guard, parsing and scoring
+src/
+  App.tsx            UI: form, states, results
+  types.ts           report types shared by the API and the UI
+vite.config.ts       dev-only middleware that mounts the API
+```
+
+## Limits
+
+Surface reads the HTML the server sends. It doesn't run JavaScript, so pages that render everything on the client will look empty. That's on purpose, because it's what most link previews see.
+
+---
+
+Built by [Omar Waleed](https://omar-waleed-beta.vercel.app).
