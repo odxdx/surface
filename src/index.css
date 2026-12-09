@@ -594,3 +594,14 @@ main {
     animation: none !important;
   }
 }
+
+/* Omar's signature, in Surface's teal */
+.sig {
+  --sig-card: #0a524c;
+  --sig-card-2: #2a9d8f;
+  --sig-ring: var(--ink);
+  --sig-paper: var(--card);
+  --sig-ink: var(--ink);
+  --sig-accent: var(--teal);
+  --sig-accent-ink: #fff;
+}

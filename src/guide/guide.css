@@ -1,0 +1,89 @@
+/* Scout, the crawler robot, in the bottom-left corner (Omar's signature has the right). */
+.guide {
+  position: fixed;
+  left: clamp(8px, 2vw, 22px);
+  bottom: clamp(8px, 2vw, 22px);
+  z-index: 49;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+.guide > * {
+  pointer-events: auto;
+}
+.guide-row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+.guide-me {
+  display: grid;
+  place-items: center;
+  width: clamp(72px, 8vw, 104px);
+  aspect-ratio: 4 / 5;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.guide-me canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  filter: drop-shadow(0 10px 12px rgb(18 20 23 / 0.22));
+}
+.guide-fallback {
+  font-size: 2.6rem;
+}
+.guide-mute {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  background: var(--card);
+  color: var(--muted);
+  cursor: pointer;
+}
+.guide-mute:hover,
+.guide-mute[aria-pressed='false'] {
+  color: var(--teal);
+}
+.guide-bubble {
+  position: relative;
+  max-width: min(260px, 70vw);
+  padding: 0.6rem 0.8rem;
+  border: 1px solid var(--line);
+  border-radius: 12px 12px 12px 4px;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 0.88rem;
+  line-height: 1.4;
+  box-shadow: 0 10px 24px rgb(18 20 23 / 0.12);
+  animation: guide-pop 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.guide-bubble:lang(ar-EG) {
+  font-size: 0.95rem;
+}
+@keyframes guide-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.96);
+  }
+}
+@media (max-width: 560px) {
+  .guide-me {
+    width: 60px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .guide-bubble {
+    animation: none;
+  }
+}

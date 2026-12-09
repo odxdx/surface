@@ -19,6 +19,12 @@ Paste any public address and Surface fetches the raw HTML the way a crawler does
 - Recent checks saved in the browser
 - Loading skeleton, clear error messages and a retry button
 
+**Scout, the guide**
+- A small crawler robot with a magnifying-glass eye in the bottom-left corner: it follows the pointer, blinks, and zooms its lens when clicked
+- Short lines in English and Egyptian Arabic (`src/guide/lines.ts`)
+- No voice: soft sonar pings made with Web Audio, silent until you interact, with a mute button
+- The 3D loads only once the page is idle, and holds still with `prefers-reduced-motion`
+
 ## How it works
 
 ```
@@ -37,6 +43,7 @@ The API follows redirects manually so every hop gets the same private-address ch
 - React 19 + TypeScript, built with Vite
 - Vercel Functions (Node.js) for the API
 - node-html-parser for HTML parsing
+- three.js for the guide, built from primitives in code
 - No database, no paid APIs, no API keys
 
 ## Run it locally
@@ -73,6 +80,14 @@ vite.config.ts       dev-only middleware that mounts the API
 ## Limits
 
 Surface reads the HTML the server sends. It doesn't run JavaScript, so pages that render everything on the client will look empty. That's on purpose, because it's what most link previews see.
+
+## Credits
+
+Scout is modelled in code from three.js primitives (`src/guide/scout3d.ts`): no third-party model, texture or sound files. [three.js](https://threejs.org) is MIT licensed.
+
+## License
+
+[MIT](LICENSE) © Omar Waleed
 
 ---
 

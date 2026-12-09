@@ -1,0 +1,189 @@
+/* Omar's signature: a small living portrait in the corner. Colours come from the site through
+   --sig-card, --sig-card-2, --sig-ring, --sig-paper, --sig-ink, --sig-accent and --sig-accent-ink. */
+.sig {
+  --px: 0;
+  --py: 0;
+  position: fixed;
+  right: clamp(10px, 2vw, 22px);
+  bottom: clamp(10px, 2vw, 22px);
+  z-index: 50;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.55rem;
+  pointer-events: none;
+  animation: sig-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) 1s both;
+}
+@keyframes sig-in {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.85);
+  }
+}
+.sig > * {
+  pointer-events: auto;
+}
+.sig-me {
+  position: relative;
+  display: block;
+  width: clamp(76px, 7vw, 96px);
+  aspect-ratio: 4 / 5.2;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 12px 16px rgb(0 0 0 / 0.35));
+  transition:
+    scale 0.4s cubic-bezier(0.2, 0.8, 0.2, 1),
+    rotate 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.sig-me:hover,
+.sig-me:focus-visible {
+  scale: 1.07;
+  rotate: -2deg;
+}
+.sig-me:focus-visible {
+  outline: none;
+}
+.sig-me:focus-visible .sig-card {
+  outline: 2px solid var(--sig-accent);
+  outline-offset: 3px;
+}
+.sig-card {
+  position: absolute;
+  inset: 22% 0 0;
+  border-radius: 14px;
+  background: radial-gradient(120% 90% at 50% 20%, var(--sig-card-2) 0%, var(--sig-card) 70%);
+  border: 3px solid var(--sig-ring);
+  translate: calc(var(--px) * -4px) calc(var(--py) * -4px);
+  transition: translate 0.6s ease;
+}
+.sig-canvas {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  display: block;
+  width: 100%;
+  /* taller than the card: his head rises out of it */
+  aspect-ratio: 4 / 5.9;
+  /* the head rises above the card; the card's rounded bottom clips the shoulders */
+  clip-path: inset(-50% 0 0 0 round 0 0 14px 14px);
+  translate: calc(var(--px) * 5px) calc(var(--py) * 3px);
+  transition: translate 0.6s ease;
+}
+.sig-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sig-name {
+  margin-top: -0.7rem;
+  position: relative;
+  z-index: 1;
+  white-space: nowrap;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+  color: var(--sig-accent-ink);
+  background: var(--sig-accent);
+  border-radius: 999px;
+  padding: 0.16rem 0.55rem;
+  box-shadow: 0 4px 10px rgb(0 0 0 / 0.25);
+}
+.sig-name:hover {
+  text-decoration: underline;
+}
+.sig-bubble {
+  position: relative;
+  max-width: min(290px, 74vw);
+  margin-right: 0.5rem;
+  background: var(--sig-paper);
+  color: var(--sig-ink);
+  border: 1.5px solid var(--sig-ring);
+  border-radius: 14px 14px 4px 14px;
+  padding: 0.65rem 2rem 0.7rem 0.85rem;
+  font-size: 0.9rem;
+  line-height: 1.45;
+  box-shadow: 0 14px 30px -12px rgb(0 0 0 / 0.5);
+  transform-origin: bottom right;
+  animation: sig-pop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.sig-bubble p {
+  margin: 0;
+}
+.sig-bubble::after {
+  content: '';
+  position: absolute;
+  right: -1px;
+  bottom: -10px;
+  width: 14px;
+  height: 11px;
+  background: inherit;
+  border-right: 1.5px solid var(--sig-ring);
+  border-bottom: 1.5px solid var(--sig-ring);
+  clip-path: polygon(100% 0, 100% 100%, 0 0);
+}
+.sig-about {
+  background: var(--sig-accent);
+  color: var(--sig-accent-ink);
+  border-color: var(--sig-accent);
+}
+.sig-about::after {
+  border-color: var(--sig-accent);
+}
+@keyframes sig-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6) translateY(8px);
+  }
+}
+.sig-caret {
+  display: inline-block;
+  width: 2px;
+  height: 1em;
+  margin-left: 2px;
+  vertical-align: -0.15em;
+  background: currentColor;
+  animation: sig-caret 0.6s steps(1) infinite;
+}
+@keyframes sig-caret {
+  50% {
+    opacity: 0;
+  }
+}
+.sig-x {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.35rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  opacity: 0.6;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+.sig-x:hover {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sig,
+  .sig-bubble,
+  .sig-caret {
+    animation: none;
+  }
+  .sig-me {
+    transition: none;
+  }
+}
+@media print {
+  .sig {
+    display: none;
+  }
+}

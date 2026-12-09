@@ -1,4 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
+import { omarSays } from './livingPortrait'
+import { Signature, type SignatureLines } from './Signature'
+import { Guide } from './guide/Guide'
+import './signature.css'
 import type { ApiError, Check, Level, Report } from './types'
 
 const EXAMPLES = ['spectra-ayg.com', 'ayg-eg.com', 'masar-website-puce.vercel.app/en', 'github.com']
@@ -11,6 +15,21 @@ type State =
   | { kind: 'loading'; url: string }
   | { kind: 'error'; message: string; url: string }
   | { kind: 'done'; report: Report }
+
+/** What Omar says in the corner. He wears the field inspector's look here: an olive field jacket. */
+const OMAR: SignatureLines = {
+  greet: 'Hi, I’m Omar. I built Surface. Paste any address and I’ll show you what a crawler sees.',
+  idle: [
+    'Tip: share a link like ?url=example.com and the check runs as soon as it opens.',
+    'If the preview card comes up blank here, it will on WhatsApp and LinkedIn too.',
+    'Try your own site. Most people find at least one missing tag.',
+  ],
+  about: [
+    'Surface fetches the raw HTML the way a crawler does, before any JavaScript runs.',
+    'It checks search tags, link previews, structure, speed and security headers.',
+    'Nothing is stored. It reads the public page and forgets it.',
+  ],
+}
 
 function readHistory(): string[] {
   try {
@@ -46,6 +65,7 @@ export default function App() {
     controller.current = ctrl
     setInput(url)
     setState({ kind: 'loading', url })
+    omarSays(`Fetching ${url}, the way a crawler would…`)
     const params = new URLSearchParams({ url })
     window.history.replaceState(null, '', `?${params}`)
     try {
@@ -53,15 +73,24 @@ export default function App() {
       const body = (await res.json().catch(() => null)) as Report | ApiError | null
       if (!res.ok || !body || 'error' in body) {
         setState({ kind: 'error', url, message: body && 'error' in body ? body.error : `The checker returned ${res.status}.` })
+        omarSays('That one didn’t answer. Check the address and try again.')
         return
       }
       setState({ kind: 'done', report: body })
+      omarSays(
+        body.score >= 85
+          ? `${host(body.finalUrl)} scores ${body.score}. Nicely done.`
+          : body.score >= 60
+            ? `${host(body.finalUrl)} scores ${body.score}. A few quick fixes below.`
+            : `${host(body.finalUrl)} scores ${body.score}. Start with the red ones.`,
+      )
       const next = [url, ...readHistory().filter((h) => h !== url)].slice(0, 6)
       localStorage.setItem(HISTORY_KEY, JSON.stringify(next))
       setHistory(next)
     } catch (e) {
       if ((e as Error).name === 'AbortError') return
       setState({ kind: 'error', url, message: 'Couldn’t reach the checker. Check your connection and try again.' })
+      omarSays('I couldn’t reach the checker. Is the connection up?')
     }
   }
 
@@ -162,11 +191,13 @@ export default function App() {
 
       <footer className="foot">
         Built by{' '}
-        <a href="https://omar-waleed-beta.vercel.app" target="_blank" rel="noreferrer">
+        <a href="https://github.com/odxdx" target="_blank" rel="noreferrer">
           Omar Waleed
         </a>
         . Surface only reads public pages and never stores what it fetches.
       </footer>
+      <Signature lines={OMAR} profile="https://github.com/odxdx" />
+      <Guide />
     </div>
   )
 }
