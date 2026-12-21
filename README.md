@@ -31,12 +31,14 @@ Paste any public address and Surface fetches the raw HTML the way a crawler does
 Browser (React)  ──GET /api/inspect?url=…──▶  Vercel Function (Node)
                                               ├─ normalise and validate the URL
                                               ├─ DNS lookup, block private/local IPs
-                                              ├─ fetch with an 8 s timeout, follow up to 5 redirects by hand
+                                              ├─ connect to the checked IP only, 8 s timeout, up to 5 redirects by hand
                                               ├─ read at most 3 MB of HTML
                                               └─ parse with node-html-parser and score
 ```
 
-The API follows redirects manually so every hop gets the same private-address check. That stops the tool from being used to reach `localhost` or internal networks (SSRF).
+The API follows redirects manually so every hop gets the same private-address check. Each address is parsed and checked against the private, local and special-use IPv4 and IPv6 ranges, including IPv4 addresses hidden inside IPv6 forms such as `::ffff:7f00:1`. The request then connects to the exact address that passed the check, so a second DNS answer can't point it somewhere else. That stops the tool from being used to reach `localhost` or internal networks (SSRF).
+
+Found a security problem? Please report it privately, as [SECURITY.md](SECURITY.md) describes.
 
 ## Tech stack
 
@@ -59,6 +61,7 @@ Open http://localhost:5173. In development a small Vite plugin serves `/api/insp
 
 ```bash
 npm run build   # type-check and build to dist/
+npm test        # tests for the SSRF guard (Node 22.6 or newer)
 ```
 
 ## Environment variables
@@ -70,7 +73,8 @@ None. The project needs no secrets.
 ```
 api/
   inspect.ts         HTTP handler (GET /api/inspect)
-  _lib/inspect.ts    fetching, SSRF guard, parsing and scoring
+  _lib/inspect.ts    fetching, parsing and scoring
+  _lib/net-guard.ts  SSRF guard: address checks and pinned requests
 src/
   App.tsx            UI: form, states, results
   types.ts           report types shared by the API and the UI
