@@ -1,7 +1,6 @@
-import { lookup } from 'node:dns/promises'
-import { isIP } from 'node:net'
 import { parse } from 'node-html-parser'
 import type { Check, Report } from '../../src/types.js'
+import { DnsError, normaliseAddress, requestPinned, resolvePublic, type PinnedResponse, type Resolved } from './net-guard.js'
 
 const TIMEOUT_MS = 8000
 const MAX_BYTES = 3_000_000
@@ -40,45 +39,26 @@ export function normaliseUrl(input: unknown): URL {
   return url
 }
 
-function isPrivateAddress(ip: string): boolean {
-  if (isIP(ip) === 6) {
-    const v = ip.toLowerCase()
-    if (v === '::1' || v === '::') return true
-    if (v.startsWith('fc') || v.startsWith('fd') || v.startsWith('fe80')) return true
-    const mapped = v.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/)
-    return mapped ? isPrivateAddress(mapped[1]) : false
-  }
-  const [a, b] = ip.split('.').map(Number)
-  return (
-    a === 0 ||
-    a === 10 ||
-    a === 127 ||
-    (a === 100 && b >= 64 && b <= 127) ||
-    (a === 169 && b === 254) ||
-    (a === 172 && b >= 16 && b <= 31) ||
-    (a === 192 && b === 168) ||
-    a >= 224
-  )
-}
-
-/** Blocks requests to localhost and private networks so the API can't be used to probe internal services. */
-async function assertPublicHost(url: URL) {
-  const host = url.hostname.replace(/^\[|\]$/g, '')
+/**
+ * Blocks requests to localhost and private networks so the API can't be used to probe internal
+ * services. Returns the checked address, which the request then connects to directly.
+ */
+async function assertPublicHost(url: URL): Promise<Resolved> {
+  const host = normaliseAddress(url.hostname)
   if (host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.internal')) {
     throw new InspectError('private_host', 'Local and private addresses can’t be checked.')
   }
-  let addresses: { address: string }[]
   try {
-    addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true })
-  } catch {
-    throw new InspectError('dns', `Couldn’t find a server for ${host}. Check the spelling.`, 422)
-  }
-  if (addresses.some((a) => isPrivateAddress(a.address))) {
+    return await resolvePublic(host)
+  } catch (e) {
+    if (e instanceof DnsError) {
+      throw new InspectError('dns', `Couldn’t find a server for ${host}. Check the spelling.`, 422)
+    }
     throw new InspectError('private_host', 'Local and private addresses can’t be checked.')
   }
 }
 
-async function readCapped(res: Response): Promise<{ text: string; bytes: number }> {
+async function readCapped(res: PinnedResponse): Promise<{ text: string; bytes: number }> {
   if (!res.body) return { text: '', bytes: 0 }
   const reader = res.body.getReader()
   const chunks: Uint8Array[] = []
@@ -101,11 +81,10 @@ async function fetchFollowing(start: URL) {
   let current = start
   const began = performance.now()
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
-    await assertPublicHost(current)
-    let res: Response
+    const target = await assertPublicHost(current)
+    let res: PinnedResponse
     try {
-      res = await fetch(current, {
-        redirect: 'manual',
+      res = await requestPinned(current, target, {
         signal: AbortSignal.timeout(TIMEOUT_MS),
         headers: { 'user-agent': UA, accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.5' },
       })
@@ -122,7 +101,11 @@ async function fetchFollowing(start: URL) {
     const location = res.headers.get('location')
     if (res.status >= 300 && res.status < 400 && location) {
       redirects.push({ url: current.href, status: res.status })
+      await res.body?.cancel().catch(() => {})
       current = new URL(location, current)
+      if (current.protocol !== 'http:' && current.protocol !== 'https:') {
+        throw new InspectError('bad_protocol', 'The page redirected to an address that isn’t http or https.', 502)
+      }
       continue
     }
     const { text, bytes } = await readCapped(res)
